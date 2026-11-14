@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,10 +17,19 @@ void main() {
     }
   });
 
-  test('in-app sounds are on; the push sounds wait for their files', () {
+  test('everything is on except EXP, which waits for its file', () {
     expect(
       FafoSound.values.where(AppSounds.isOn),
-      [FafoSound.nudgeSent, FafoSound.answerYes, FafoSound.answerNo, FafoSound.free],
+      [FafoSound.notification, FafoSound.nudgeSent, FafoSound.answerYes, FafoSound.answerNo, FafoSound.free],
     );
+  });
+
+  // Push sounds also play outside Flutter: Android from res/raw (its channel),
+  // iOS from the app bundle (APNs).
+  test('push sounds that are on have their native copies', () {
+    for (final sound in [FafoSound.notification, FafoSound.timerDone].where(AppSounds.isOn)) {
+      expect(File('android/app/src/main/res/raw/${sound.file}.mp3').existsSync(), isTrue, reason: sound.name);
+      expect(File('ios/Runner/Sounds/${sound.file}.caf').existsSync(), isTrue, reason: sound.name);
+    }
   });
 }

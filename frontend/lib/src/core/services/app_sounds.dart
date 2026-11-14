@@ -36,13 +36,15 @@ class AppSounds {
   static final _player = AudioPlayer();
   static bool _configured = false;
 
-  /// Whether [sound] plays at all under the current flags. N and EXP arrive
-  /// with the push sounds, so they wait for [FeatureFlags.customSounds].
+  /// Whether [sound] plays at all under the current flags. N and EXP are the
+  /// push sounds, each behind its own flag.
   static bool isOn(FafoSound sound) {
     if (!FeatureFlags.inAppSounds) return false;
-    final isPushSound =
-        sound == FafoSound.notification || sound == FafoSound.timerDone;
-    return !isPushSound || FeatureFlags.customSounds;
+    return switch (sound) {
+      FafoSound.notification => FeatureFlags.notificationSound,
+      FafoSound.timerDone => FeatureFlags.timerSound,
+      _ => true,
+    };
   }
 
   static Future<void> play(FafoSound sound) async {

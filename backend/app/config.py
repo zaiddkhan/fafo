@@ -48,9 +48,15 @@ EVENT_NOTIFICATION_TYPES = {"map_fomo", "time_pressure", "event_updates"}
 # V3 brief 1.6: the streak engine is parked; stored streaks are kept. The
 # inactivity sweep also reads last_activity_date, so re-enable both together.
 STREAKS_ENABLED = os.getenv("STREAKS_ENABLED", "0") == "1"
-# V3 brief 7.4: custom nudge sounds (n, exp) bundled in the app. Leave off until
-# the files ship in a build, or iOS falls back to silence-then-default.
-NUDGE_CUSTOM_SOUNDS = os.getenv("NUDGE_CUSTOM_SOUNDS", "0") == "1"
+# V3 brief 7.4: custom nudge sounds bundled in the app as .caf (iOS push).
+# "n" (arrival), "exp" (timer), "n,exp" or "1" for both, "0" for none. Only list
+# a sound once an iOS build carrying its file is out, or iOS plays nothing.
+_custom_sounds = os.getenv("NUDGE_CUSTOM_SOUNDS", "0").strip()
+NUDGE_CUSTOM_SOUNDS: frozenset[str] = (
+    frozenset({"n", "exp"})
+    if _custom_sounds == "1"
+    else frozenset(s.strip() for s in _custom_sounds.split(",") if s.strip() in {"n", "exp"})
+)
 # V3 brief 7.1: inactivity nudges are parked. Set to "1" to bring them back.
 INACTIVITY_NOTIFICATIONS_ENABLED = os.getenv("INACTIVITY_NOTIFICATIONS_ENABLED", "0") == "1"
 

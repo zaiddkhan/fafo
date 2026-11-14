@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Notification art referenced by name from Dart (flutter_local_notifications)
-     and the manifest; keep it through release resource shrinking. -->
+<!-- Notification art and channel sounds referenced by name from Dart
+     (flutter_local_notifications) and the manifest; keep them through release
+     resource shrinking. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_stat_fafo,@drawable/fafo_notification_tile" />
+    tools:keep="@drawable/ic_stat_fafo,@drawable/fafo_notification_tile,@raw/n,@raw/exp" />

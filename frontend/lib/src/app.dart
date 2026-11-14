@@ -7,6 +7,8 @@ import 'package:fafu/src/core/services/deep_link_handler.dart';
 import 'package:fafu/src/core/theme/app_colors.dart';
 import 'package:fafu/src/core/theme/app_theme.dart';
 import 'package:fafu/src/core/theme/theme_mode_controller.dart';
+import 'package:fafu/src/features/notifications/data/pip_timer.dart';
+import 'package:fafu/src/features/notifications/presentation/pip_timer_view.dart';
 import 'package:fafu/src/shared/widgets/fafo/fafo_toast.dart';
 
 class FafoApp extends ConsumerStatefulWidget {
@@ -23,6 +25,7 @@ class _FafoAppState extends ConsumerState<FafoApp> {
   @override
   void initState() {
     super.initState();
+    PipTimer.init();
     // Start listening for platform deep links once the router is built. Deferred
     // to the first frame so navigating from a cold-start link has a router ready.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -82,7 +85,8 @@ class _FafoAppState extends ConsumerState<FafoApp> {
                 systemNavigationBarColor: AppColors.lightBgPrimary,
                 systemNavigationBarIconBrightness: Brightness.dark,
               ),
-        child: FafoToastHost(child: child!),
+        // The Android floating timer replaces the whole app while it's open.
+        child: PipTimerHost(child: FafoToastHost(child: child!)),
       ),
     );
   }

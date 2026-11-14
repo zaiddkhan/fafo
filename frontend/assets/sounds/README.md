@@ -16,11 +16,18 @@ Six MP3s, named exactly:
 The client's single "Yes and No" file held two sounds: the first is `yes`, the
 second `no`. `FeatureFlags.inAppSounds` is on.
 
-**Still missing:** `n.mp3` and `exp.mp3` (the push sounds). Until they land,
-pushes use the system sound and the in-app timer sound is skipped. When they
-arrive, trim any silence and run `tool/install_sounds.sh <folder>` from
-`frontend/` (the folder must hold all six). It copies them here, into Android
-`res/raw`, and converts N and EXP to `.caf` for iOS push sounds. Then flip
-`FeatureFlags.customSounds` to `true`, set `NUDGE_CUSTOM_SOUNDS=1` on the
-backend, and add `ios/Runner/Sounds/*.caf` to the Runner target in Xcode (Copy
-Bundle Resources).
+**Installed (15 Nov 2026):** `n`, the arrival sound (client's WhatsApp audio
+of 14 Nov), lifted to a -1.7 dB peak (it came in at -13.8). Also in Android
+`res/raw/n.mp3` (channel `fafo_nudge_n_v1`) and `ios/Runner/Sounds/n.caf`
+(already in the Runner target). `FeatureFlags.notificationSound` is on. iOS
+pushes play it once the backend has `NUDGE_CUSTOM_SOUNDS=n`; only set that
+once an iOS build with `n.caf` is out.
+
+**Still missing:** `exp.mp3` (timer going off). Until it lands, expiry and
+go-time pushes use the system sound and the in-app timer sound is skipped.
+When it arrives, trim any silence and run `tool/install_sounds.sh <folder>`
+from `frontend/` with `exp.mp3` in the folder. It copies it here, into Android
+`res/raw`, and converts it to `.caf` for iOS. Then add
+`ios/Runner/Sounds/exp.caf` to the Runner target (Copy Bundle Resources), flip
+`FeatureFlags.timerSound` to `true`, and set `NUDGE_CUSTOM_SOUNDS=n,exp` on the
+backend.

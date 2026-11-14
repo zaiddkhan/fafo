@@ -14,9 +14,6 @@ from firebase_admin import messaging
 
 from app.config import NUDGE_CUSTOM_SOUNDS
 
-# Sound ids bundled in the app as .caf for iOS push (brief 7.4).
-_CUSTOM_NUDGE_SOUNDS = {"n", "exp"}
-
 logger = logging.getLogger(__name__)
 
 
@@ -39,7 +36,7 @@ _INVALID_TOKEN_ERRORS = (
 
 def _ios_nudge_sound(sound: str | None) -> str:
     """iOS plays bundled push sounds by file name (brief 7.4: N, EXP as .caf)."""
-    if NUDGE_CUSTOM_SOUNDS and sound in _CUSTOM_NUDGE_SOUNDS:
+    if sound in NUDGE_CUSTOM_SOUNDS:
         return f"{sound}.caf"
     return "default"
 

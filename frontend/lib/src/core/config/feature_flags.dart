@@ -36,16 +36,25 @@ class FeatureFlags {
   /// The files are in assets/sounds/.
   static const bool inAppSounds = true;
 
-  /// Custom push sounds (brief 7.4): notification (N) and timer (EXP). Off
-  /// until those two files are delivered and installed
-  /// (assets/sounds/README.md); pushes use the system sound meanwhile.
-  /// Flipping this also moves Android to the custom-sound channels.
-  static const bool customSounds = false;
+  /// Custom push sound N (brief 7.4): a nudge arrives, an answer comes back.
+  /// Android plays it through its own channel; iOS needs the backend's
+  /// NUDGE_CUSTOM_SOUNDS to include `n` (assets/sounds/README.md).
+  static const bool notificationSound = true;
+
+  /// Custom push sound EXP (brief 7.4): a timer hits zero (expiry, go time).
+  /// Off until exp.mp3 is delivered; those pushes use the system sound and the
+  /// in-app timer sound is skipped meanwhile.
+  static const bool timerSound = false;
 
   /// iOS Live Activities for running nudge / side-quest timers: Lock Screen
   /// and Dynamic Island (lib/src/features/notifications/data/live_timers.dart).
   /// Needs the FafoTimer widget extension in the iOS build; iOS 16.2+.
   static const bool liveActivities = true;
+
+  /// Android picture-in-picture timer: leaving the app while a nudge or side
+  /// quest timer runs shrinks FaFo to a floating countdown
+  /// (lib/src/features/notifications/data/pip_timer.dart).
+  static const bool pipTimer = true;
 
   /// "Preview both sides" (brief 3.9): a demo-only two-phone sheet from the
   /// prototype. Not part of the real app; kept for client demos.

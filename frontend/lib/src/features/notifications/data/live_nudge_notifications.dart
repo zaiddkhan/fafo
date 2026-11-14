@@ -36,10 +36,12 @@ const timerSoundChannel = AndroidNotificationChannel(
   sound: RawResourceAndroidNotificationSound('exp'),
 );
 
-/// Every channel the app should create, given whether custom sounds are in.
-List<AndroidNotificationChannel> get nudgeChannels => FeatureFlags.customSounds
-    ? const [nudgeAndroidChannel, nudgeSoundChannel, timerSoundChannel]
-    : const [nudgeAndroidChannel];
+/// Every channel the app should create, given which custom sounds are in.
+List<AndroidNotificationChannel> get nudgeChannels => [
+  nudgeAndroidChannel,
+  if (FeatureFlags.notificationSound) nudgeSoundChannel,
+  if (FeatureFlags.timerSound) timerSoundChannel,
+];
 
 /// Action ids for the answer buttons on an incoming nudge.
 const nudgeYesAction = 'nudge_yes';
@@ -91,11 +93,11 @@ class LiveNudgeNotifications {
     final goAt = DateTime.tryParse(data['go_at'] as String? ?? '');
     final countdown = int.tryParse(data['countdown_minutes']?.toString() ?? '') ?? 10;
 
-    final channel = !FeatureFlags.customSounds
-        ? nudgeAndroidChannel
-        : template == 'nudge.expired' || template == 'nudge.go_time'
-        ? timerSoundChannel
-        : nudgeSoundChannel;
+    // A sound that isn't in yet falls back to the system sound.
+    final isTimer = template == 'nudge.expired' || template == 'nudge.go_time';
+    final channel = isTimer
+        ? (FeatureFlags.timerSound ? timerSoundChannel : nudgeAndroidChannel)
+        : (FeatureFlags.notificationSound ? nudgeSoundChannel : nudgeAndroidChannel);
 
     AndroidNotificationDetails details;
     switch (template) {

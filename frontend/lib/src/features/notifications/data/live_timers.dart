@@ -5,12 +5,14 @@ import 'package:flutter/services.dart';
 
 import 'package:fafu/src/core/config/feature_flags.dart';
 import 'package:fafu/src/core/utils/server_clock.dart';
+import 'package:fafu/src/features/notifications/data/pip_timer.dart';
 import 'package:fafu/src/features/nudges/domain/nudge_view.dart';
 
 /// Running nudge / side-quest timers as iOS Live Activities: Lock Screen and
 /// Dynamic Island (native side: ios/Runner/FafoLiveActivityPlugin.swift and
-/// the FafoTimer widget extension). Android has the equivalent already, the
-/// live countdown notification in live_nudge_notifications.dart.
+/// the FafoTimer widget extension). On Android the same timers feed the
+/// picture-in-picture window ([PipTimer]); the live countdown notification
+/// (live_nudge_notifications.dart) covers the rest.
 ///
 /// Home calls [sync] every tick with the nudges it shows. Each running timer
 /// becomes one activity; anything that stopped running is ended. The countdown
@@ -40,10 +42,12 @@ class LiveTimers {
   /// Bring the activities in line with [views]. Cheap to call every second:
   /// iOS only hears about it when the set of timers actually changes.
   static void sync(List<NudgeView> views, DateTime now) {
-    if (!_enabled) return;
+    if (!_enabled && !PipTimer.enabled) return;
     final entries = [
       for (final v in views) ?_entry(v, now),
     ]..sort((a, b) => (a.$1).compareTo(b.$1));
+    PipTimer.show([for (final e in entries) e.$2]);
+    if (!_enabled) return;
     final payload = [for (final e in entries.take(_max)) e.$2];
     final signature = jsonEncode(payload);
     if (signature == _lastSent) return;
@@ -57,6 +61,7 @@ class LiveTimers {
 
   /// Sign-out: nothing from this account should stay on the Lock Screen.
   static Future<void> endAll() async {
+    PipTimer.show(const []);
     if (!_enabled) return;
     _lastSent = null;
     try {
