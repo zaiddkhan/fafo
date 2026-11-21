@@ -222,7 +222,8 @@ def test_free_status_is_only_shown_to_friends(monkeypatch):
     from app.routers import friends
     from app.schemas import FriendshipStatus
 
-    data = {"display_name": "Maya", "username": "maya", "free_now": True, "side_quest_invites": False}
+    data = {"display_name": "Maya", "username": "maya", "free_now": True,
+            "free_until": datetime.now(UTC) + timedelta(minutes=30), "side_quest_invites": False}
     monkeypatch.setattr(friends, "_friendship_status", lambda viewer, uid: FriendshipStatus.none)
     stranger_view = friends.public_user_from_doc("maya", data, "stranger")
     assert stranger_view.free_now is False

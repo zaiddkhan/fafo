@@ -537,10 +537,13 @@ class FafoChipGrid extends StatelessWidget {
 /// "I’m busy" / "I’m free". Off: card fill, hollow dot. On: blue, white text
 /// and dot, 3px offset. Stays on until switched off.
 class FafoFreePill extends StatelessWidget {
-  const FafoFreePill({super.key, required this.free, required this.onTap});
+  const FafoFreePill({super.key, required this.free, required this.onTap, this.minutesLeft});
 
   final bool free;
   final VoidCallback? onTap;
+
+  /// Minutes until "I'm free" switches itself off; shown beside the label.
+  final int? minutesLeft;
 
   @override
   Widget build(BuildContext context) {
@@ -581,6 +584,13 @@ class FafoFreePill extends StatelessWidget {
                 free ? 'I’m free' : 'I’m busy',
                 style: AppTypography.ui(15, fontWeight: FontWeight.w700, color: fg),
               ),
+              if (free && minutesLeft != null) ...[
+                const Spacer(),
+                Text(
+                  '${minutesLeft}m left',
+                  style: AppTypography.ui(13, fontWeight: FontWeight.w600, color: fg.withValues(alpha: 0.8)),
+                ),
+              ],
             ],
           ),
         ),

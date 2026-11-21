@@ -52,7 +52,13 @@ Future<bool> handleNudgeNotificationAction(
       await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
     }
     if (!dotenv.isInitialized) await dotenv.load(fileName: 'assets/env/.env');
-    final user = FirebaseAuth.instance.currentUser;
+    // In a fresh background isolate Auth restores the saved session
+    // asynchronously, so currentUser can still be null here; wait for it.
+    final user = FirebaseAuth.instance.currentUser ??
+        await FirebaseAuth.instance
+            .authStateChanges()
+            .firstWhere((u) => u != null)
+            .timeout(const Duration(seconds: 10));
     if (user == null) throw StateError('Not signed in');
     final token = await user.getIdToken();
     final dio = Dio(

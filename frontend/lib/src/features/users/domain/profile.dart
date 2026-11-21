@@ -42,6 +42,8 @@ abstract class ProfileResponse with _$ProfileResponse {
     @JsonKey(name: 'is_creator') @Default(false) bool isCreator,
     // V3: "I'm free rn" and Quick defaults.
     @JsonKey(name: 'free_now') @Default(false) bool freeNow,
+    // When "I'm free" switches itself off (an hour after it went on).
+    @JsonKey(name: 'free_until') DateTime? freeUntil,
     @JsonKey(name: 'default_countdown_minutes')
     @Default(10)
     int defaultCountdownMinutes,

@@ -6,6 +6,7 @@ import 'package:fafu/src/core/constants/app_spacing.dart';
 import 'package:fafu/src/core/theme/app_chrome.dart';
 import 'package:fafu/src/core/theme/app_colors.dart';
 import 'package:fafu/src/core/theme/theme_mode_controller.dart';
+import 'package:fafu/src/features/friends/presentation/add_friends_sheet.dart';
 import 'package:fafu/src/features/friends/presentation/friends_page.dart';
 import 'package:fafu/src/features/create/presentation/create_tab.dart';
 import 'package:fafu/src/features/events/presentation/events_list_page.dart';
@@ -65,7 +66,12 @@ class _MainShellState extends ConsumerState<MainShell> {
     // The user is signed in and in the app shell — set up push (permission,
     // FCM token registration, timezone). Fire-and-forget; never blocks the UI.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(pushServiceProvider).initialize();
+      if (!mounted) return;
+      // Contacts are asked once, after the notification prompt has closed, so
+      // the two system dialogs don't stack.
+      ref.read(pushServiceProvider).initialize().whenComplete(() {
+        if (mounted) askContactsOnce(ref);
+      });
     });
   }
 

@@ -84,7 +84,7 @@ class NudgeResponse {
   /// Group nudges: names of members who said yes.
   final List<String> yesNames;
 
-  /// The sender's countdown after yes (5, 10 or 15). Same field pre-V3.
+  /// The sender's countdown after yes (10, 15 or 30). Same field pre-V3.
   int get countdownMinutes => responseWindowMinutes;
   bool get isGroup => feedType == NudgeFeedType.group;
   bool get isPending => status == NudgeStatus.active;

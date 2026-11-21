@@ -1,12 +1,14 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from google.cloud import firestore
 from google.cloud.firestore import GeoPoint
 
 from app.activity import parse_activity_date
 from app.dependencies import get_current_user
+from app.free_status import free_until, is_free
+from app.notifications import triggers
 from app.firebase import get_firestore
 from app.schemas import (
     Area,
@@ -22,7 +24,12 @@ from app.schemas import (
     TooltipCompleteResponse,
     UsernameCheckResponse,
 )
-from app.config import EVENTS_ENABLED, FIREBASE_STORAGE_BUCKET
+from app.config import (
+    EVENTS_ENABLED,
+    FIREBASE_STORAGE_BUCKET,
+    FREE_FRIEND_ALERT_COOLDOWN_MINUTES,
+    FREE_STATUS_MINUTES,
+)
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -49,10 +56,16 @@ def _profile_from_doc(uid: str, data: dict) -> ProfileResponse:
             "first_launch_tooltip_complete", False
         ),
         is_creator=data.get("is_creator", False),
-        free_now=data.get("free_now", False),
-        default_countdown_minutes=data.get("default_countdown_minutes", 10),
+        free_now=is_free(data),
+        free_until=free_until(data) if is_free(data) else None,
+        # Countdown options moved to 10/15/30; an older stored 5 shows as 10.
+        default_countdown_minutes=_countdown_or_default(data.get("default_countdown_minutes")),
         side_quest_invites=data.get("side_quest_invites", True),
     )
+
+
+def _countdown_or_default(value) -> int:
+    return value if value in (10, 15, 30) else 10
 
 
 @router.get("/me", response_model=ProfileResponse)
@@ -138,12 +151,48 @@ def setup_profile(
 
 
 @router.put("/me/free", response_model=ProfileResponse)
-def set_free_status(body: FreeStatusRequest, current_user: dict = Depends(get_current_user)):
-    """"I'm free rn". Stays on until the user turns it off; friends see it."""
+def set_free_status(
+    body: FreeStatusRequest,
+    background_tasks: BackgroundTasks,
+    current_user: dict = Depends(get_current_user),
+):
+    """"I'm free". Switches itself off after FREE_STATUS_MINUTES (the user gets a
+    push when it does); turning it on tells every friend."""
     uid = current_user["uid"]
     db = get_firestore()
     ref = db.collection("users").document(uid)
-    ref.update({"free_now": body.free, "free_since": datetime.now(timezone.utc) if body.free else None})
+    data = ref.get().to_dict() or {}
+    now = datetime.now(timezone.utc)
+
+    if body.free:
+        # Already free: keep the running hour rather than restarting it.
+        if is_free(data, now):
+            return _profile_from_doc(uid, data)
+        until = now + timedelta(minutes=FREE_STATUS_MINUTES)
+        update = {"free_now": True, "free_since": now, "free_until": until}
+        last_alert = data.get("free_alerted_at")
+        alert_friends = not (
+            isinstance(last_alert, datetime)
+            and now - last_alert < timedelta(minutes=FREE_FRIEND_ALERT_COOLDOWN_MINUTES)
+        )
+        if alert_friends:
+            update["free_alerted_at"] = now
+        ref.update(update)
+        triggers.schedule_free_expired(uid=uid, free_since=now, free_until=until)
+        if alert_friends:
+            friend_uids = [d.id for d in ref.collection("friends").stream()]
+            triggers.friend_went_free(
+                background_tasks,
+                uid=uid,
+                name=data.get("display_name") or "A friend",
+                friend_uids=friend_uids,
+                free_since=now,
+            )
+    else:
+        since = data.get("free_since")
+        ref.update({"free_now": False, "free_since": None, "free_until": None})
+        if data.get("free_now") and isinstance(since, datetime):
+            triggers.cancel_free_expired(uid=uid, free_since=since)
     return _profile_from_doc(uid, ref.get().to_dict())
 
 

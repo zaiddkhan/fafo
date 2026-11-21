@@ -292,3 +292,90 @@ def cancel_event_reminders(*, event_id, uid):
         snap = ref.get()
         if snap.exists and snap.to_dict().get("status") == outbox.PENDING:
             outbox.mark_skipped(db, key, "event_or_join_cancelled")
+
+
+# --- Friends -------------------------------------------------------------------
+
+def friend_request_received(background_tasks, *, request_id, recipient_uid, requester_uid, requester_name, sent_at):
+    # The pair's request id is reused after a decline, so the send time scopes the
+    # dedupe: a fresh request after a decline notifies again.
+    _send(
+        background_tasks,
+        template_id="friends.request_received",
+        recipient_uids=[recipient_uid],
+        variables={"name": requester_name},
+        data={"request_id": request_id, "friend_uid": requester_uid},
+        dedupe_base=f"friends.request_received:{request_id}:{_ensure_utc(sent_at).isoformat()}",
+    )
+
+
+def friend_request_accepted(background_tasks, *, request_id, recipient_uid, accepter_uid, accepter_name, accepted_at):
+    _send(
+        background_tasks,
+        template_id="friends.request_accepted",
+        recipient_uids=[recipient_uid],
+        variables={"name": accepter_name},
+        data={"request_id": request_id, "friend_uid": accepter_uid},
+        dedupe_base=f"friends.request_accepted:{request_id}:{_ensure_utc(accepted_at).isoformat()}",
+    )
+
+
+def friend_added_by_code(background_tasks, *, recipient_uid, friend_uid, friend_name, added_at):
+    _send(
+        background_tasks,
+        template_id="friends.added_by_code",
+        recipient_uids=[recipient_uid],
+        variables={"name": friend_name},
+        data={"friend_uid": friend_uid},
+        dedupe_base=f"friends.added_by_code:{friend_uid}:{_ensure_utc(added_at).isoformat()}",
+    )
+
+
+def friend_went_free(background_tasks, *, uid, name, friend_uids, free_since):
+    if not friend_uids:
+        return
+    _send(
+        background_tasks,
+        template_id="friends.went_free",
+        recipient_uids=friend_uids,
+        variables={"name": name},
+        data={"friend_uid": uid},
+        dedupe_base=f"friends.went_free:{uid}:{_session_stamp(free_since)}",
+    )
+
+
+def _session_stamp(free_since: datetime) -> str:
+    # Microseconds (what Firestore keeps), so a cancel after a round-trip rebuilds
+    # the same key and two sessions a moment apart never collide.
+    return _ensure_utc(free_since).strftime("%Y%m%d%H%M%S%f")
+
+
+def _free_expired_base(free_since: datetime) -> str:
+    return f"friends.free_expired:{_session_stamp(free_since)}"
+
+
+def schedule_free_expired(*, uid, free_since, free_until):
+    """Queue the "you're off free" push for when the status lapses. Scoped to this
+    free session, so turning free off and on again queues a new one."""
+    notifications.enqueue(
+        template_id="friends.free_expired",
+        recipient_uids=[uid],
+        variables={},
+        data={"free_expired": "1"},
+        dedupe_base=_free_expired_base(free_since),
+        scheduled_for=_ensure_utc(free_until),
+        deliver_now=False,
+    )
+
+
+def cancel_free_expired(*, uid, free_since):
+    """The user turned free off themselves: drop the pending expiry push."""
+    from app.firebase import get_firestore
+    from app.notifications import outbox
+    from app.notifications.keys import dedupe_key
+
+    db = get_firestore()
+    key = dedupe_key(_free_expired_base(free_since), uid)
+    snap = db.collection(outbox.COLLECTION).document(key).get()
+    if snap.exists and snap.to_dict().get("status") == outbox.PENDING:
+        outbox.mark_skipped(db, key, "free_turned_off")

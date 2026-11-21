@@ -67,8 +67,8 @@ class _QuickDefaultsState extends ConsumerState<QuickDefaults> {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  for (final m in const [5, 10, 15]) ...[
-                    if (m != 5) const SizedBox(width: 8),
+                  for (final m in const [10, 15, 30]) ...[
+                    if (m != 10) const SizedBox(width: 8),
                     Expanded(
                       child: FafoFilterChip(
                         label: '$m min',

@@ -176,8 +176,8 @@ class PushService {
   LiveNudgeNotifications get liveNudges => LiveNudgeNotifications(_local);
 
   void _onForegroundMessage(RemoteMessage message) {
-    // A nudge changed: refresh home now rather than on the next poll.
-    if (message.data['nudge_id'] != null) HomeFocus.ping();
+    // A nudge or friend change: refresh home now rather than on the next poll.
+    if (message.data['nudge_id'] != null || message.data['type'] == 'friends') HomeFocus.ping();
     if (LiveNudgeNotifications.isNudgePush(message.data)) {
       liveNudges.show(message.data);
       return;

@@ -39,7 +39,12 @@ NOTIFICATION_PER_TYPE_DAILY_CAP = {"map_fomo": 3, "inactivity": 1}
 
 # Notification types that bypass quiet hours and per-type/global caps. These are
 # the real-time, user-anticipated notifications where silence would feel broken.
-NOTIFICATION_URGENT_TYPES = {"nudge", "social_pull", "time_pressure", "groups", "event_updates"}
+NOTIFICATION_URGENT_TYPES = {"nudge", "social_pull", "time_pressure", "groups", "event_updates", "friends"}
+# "I'm free" switches itself off after this long; the user gets a push when it does.
+FREE_STATUS_MINUTES = int(os.getenv("FREE_STATUS_MINUTES", "60"))
+# Friends hear "X is free" at most once per this window, so toggling on and off
+# doesn't spam them.
+FREE_FRIEND_ALERT_COOLDOWN_MINUTES = int(os.getenv("FREE_FRIEND_ALERT_COOLDOWN_MINUTES", "60"))
 # V3 brief 1.4: events, blogs, categories, creators and their notifications are
 # switched off (data archived in place, not deleted). Set to "1" to bring back.
 EVENTS_ENABLED = os.getenv("EVENTS_ENABLED", "0") == "1"

@@ -4,13 +4,15 @@ import hashlib
 import secrets
 import re
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from google.cloud import firestore
 from google.cloud.firestore import SERVER_TIMESTAMP
 
 from app.config import FRIEND_INVITE_BASE_URL
 from app.dependencies import get_current_user, validate_document_id
 from app.firebase import get_firestore
+from app.free_status import is_free
+from app.notifications import triggers
 from app.schemas import (
     ReferralCodeResponse,
     ReferralRedeemRequest,
@@ -103,9 +105,14 @@ def public_user_from_doc(uid: str, data: dict, viewer_uid: str | None = None) ->
         photo_url=data.get("photo_url") or None,
         online=_is_online(data),
         friendship_status=friendship,
-        free_now=is_friend and bool(data.get("free_now", False)),
+        free_now=is_friend and is_free(data),
         side_quest_invites=bool(data.get("side_quest_invites", True)) if is_friend else True,
     )
+
+
+def _display_name(db, uid: str) -> str:
+    doc = db.collection("users").document(uid).get()
+    return ((doc.to_dict() or {}).get("display_name") if doc.exists else None) or "Someone"
 
 
 def _get_user_or_404(uid: str):
@@ -231,7 +238,11 @@ def sync_contacts(body: ContactSyncRequest, current_user: dict = Depends(get_cur
 
 
 @router.post("/requests", response_model=FriendRequestResponse, status_code=status.HTTP_201_CREATED)
-def send_friend_request(body: FriendRequestCreateRequest, current_user: dict = Depends(get_current_user)):
+def send_friend_request(
+    body: FriendRequestCreateRequest,
+    background_tasks: BackgroundTasks,
+    current_user: dict = Depends(get_current_user),
+):
     requester_uid = current_user["uid"]
     recipient_uid = _resolve_recipient(body, requester_uid)
     db = get_firestore()
@@ -256,6 +267,14 @@ def send_friend_request(body: FriendRequestCreateRequest, current_user: dict = D
     }
     request_ref.set(data)
     saved = request_ref.get().to_dict()
+    triggers.friend_request_received(
+        background_tasks,
+        request_id=request_id,
+        recipient_uid=recipient_uid,
+        requester_uid=requester_uid,
+        requester_name=_display_name(db, requester_uid),
+        sent_at=saved.get("created_at") or _now(),
+    )
     return _request_response(request_id, saved, requester_uid)
 
 
@@ -318,7 +337,7 @@ def _accept_request_txn(transaction, db, request_ref, uid: str):
 
 
 @router.post("/requests/{request_id}/accept", response_model=FriendRequestResponse)
-def accept_request(request_id: str, current_user: dict = Depends(get_current_user)):
+def accept_request(request_id: str, background_tasks: BackgroundTasks, current_user: dict = Depends(get_current_user)):
     validate_document_id(request_id)
     uid = current_user["uid"]
     db = get_firestore()
@@ -327,6 +346,14 @@ def accept_request(request_id: str, current_user: dict = Depends(get_current_use
     if doc.exists and _friendship_status(uid, doc.to_dict()["requester_uid"]) in (FriendshipStatus.blocked, FriendshipStatus.blocked_by):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Friend request unavailable")
     data = _accept_request_txn(db.transaction(), db, request_ref, uid)
+    triggers.friend_request_accepted(
+        background_tasks,
+        request_id=request_id,
+        recipient_uid=data["requester_uid"],
+        accepter_uid=uid,
+        accepter_name=_display_name(db, uid),
+        accepted_at=data["responded_at"],
+    )
     return _request_response(request_id, data, uid)
 
 
@@ -542,14 +569,14 @@ def resolve_invite(token: str, current_user: dict = Depends(get_current_user)):
 
 
 @router.post("/invites/{token}/request", response_model=FriendRequestResponse, status_code=status.HTTP_201_CREATED)
-def request_from_invite(token: str, current_user: dict = Depends(get_current_user)):
+def request_from_invite(token: str, background_tasks: BackgroundTasks, current_user: dict = Depends(get_current_user)):
     validate_document_id(token)
     db = get_firestore()
     invite_doc = db.collection("friend_invites").document(token).get()
     if not invite_doc.exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invite not found")
     inviter_uid = invite_doc.to_dict()["creator_uid"]
-    return send_friend_request(FriendRequestCreateRequest(recipient_uid=inviter_uid), current_user)
+    return send_friend_request(FriendRequestCreateRequest(recipient_uid=inviter_uid), background_tasks, current_user)
 
 
 # --- Referral codes (V3 brief 3.8) ---
@@ -640,7 +667,11 @@ def get_referral_code(current_user: dict = Depends(get_current_user)):
 
 
 @router.post("/referral/redeem", response_model=ReferralRedeemResponse)
-def redeem_referral_code(body: ReferralRedeemRequest, current_user: dict = Depends(get_current_user)):
+def redeem_referral_code(
+    body: ReferralRedeemRequest,
+    background_tasks: BackgroundTasks,
+    current_user: dict = Depends(get_current_user),
+):
     uid = current_user["uid"]
     db = get_firestore()
     _consume_referral_attempt(db, uid)
@@ -662,4 +693,12 @@ def redeem_referral_code(body: ReferralRedeemRequest, current_user: dict = Depen
         if request_ref.get().exists:
             batch.update(request_ref, {"status": FriendRequestStatus.accepted.value, "responded_at": now})
         batch.commit()
+        # The code's owner didn't do anything, so tell them they have a new friend.
+        triggers.friend_added_by_code(
+            background_tasks,
+            recipient_uid=owner_uid,
+            friend_uid=uid,
+            friend_name=_display_name(db, uid),
+            added_at=now,
+        )
     return ReferralRedeemResponse(friend=public_user_from_doc(owner_uid, owner_doc.to_dict(), uid), already_friends=already)

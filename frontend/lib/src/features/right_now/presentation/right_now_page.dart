@@ -86,7 +86,10 @@ class _RightNowPageState extends ConsumerState<RightNowPage>
   }
 
   void _onRefreshTick() {
-    if (mounted) ref.read(myNudgesProvider.notifier).refresh();
+    if (!mounted) return;
+    ref.read(myNudgesProvider.notifier).refresh();
+    // A friend push (new friend, someone went free) changes the friends list.
+    ref.read(liveFriendsProvider.notifier).refresh();
   }
 
   /// A notification tap: show that nudge's card (if it isn't already on home)
@@ -148,6 +151,12 @@ class _RightNowPageState extends ConsumerState<RightNowPage>
       ref.read(myNudgesProvider.notifier).refresh();
       ref.read(liveFriendsProvider.notifier).refresh();
     }
+  }
+
+  static int? _minutesLeft(DateTime? until, DateTime now) {
+    if (until == null) return null;
+    final secs = until.difference(now).inSeconds;
+    return secs <= 0 ? null : (secs / 60).ceil();
   }
 
   Future<void> _toggleFree(bool current) async {
@@ -249,7 +258,14 @@ class _RightNowPageState extends ConsumerState<RightNowPage>
     // can't hide which answers are yours.
     final myUid = profile?.uid ?? _signedInUid() ?? '';
     final handle = profile?.username ?? 'you';
-    final free = _freeOverride ?? profile?.freeNow ?? false;
+    // "I'm free" switches itself off at freeUntil; the ticker flips the pill
+    // the moment it lapses, without waiting for a refetch.
+    bool freeAt(DateTime now) {
+      if (_freeOverride != null) return _freeOverride!;
+      if (profile == null || !profile.freeNow) return false;
+      final until = profile.freeUntil;
+      return until == null || until.isAfter(now);
+    }
     final freeFriends = friends.where((f) => f.user.freeNow).toList();
 
     return RefreshIndicator(
@@ -285,7 +301,12 @@ class _RightNowPageState extends ConsumerState<RightNowPage>
           return ListView(
             padding: EdgeInsets.fromLTRB(20, 24, 20, FafoBottomNav.clearance(context)),
             children: [
-              FafoFreePill(free: free, onTap: profile == null ? null : () => _toggleFree(free)),
+              FafoFreePill(
+                free: freeAt(now),
+                // Time left once it's on, so the hour limit isn't a surprise.
+                minutesLeft: freeAt(now) && _freeOverride == null ? _minutesLeft(profile?.freeUntil, now) : null,
+                onTap: profile == null ? null : () => _toggleFree(freeAt(now)),
+              ),
               if (FeatureFlags.homeAlsoFree && freeFriends.isNotEmpty) _AlsoFree(freeFriends: freeFriends),
               Padding(
                 padding: live.isEmpty

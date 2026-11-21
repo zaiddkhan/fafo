@@ -401,6 +401,28 @@ String normalizePhone(String phone) {
 /// When contacts were last matched against FaFo (Settings shows "Last synced").
 const contactsSyncedAtKey = 'contacts_synced_at';
 
+/// First launch, right after the notification prompt: ask for contacts once
+/// and, if allowed, match the address book quietly so friends on FaFo show up
+/// in Add friends. Never asks again (Add friends and Settings handle that), and
+/// never blocks or toasts.
+Future<void> askContactsOnce(WidgetRef ref) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(contactsAskedKey) ?? false) return;
+    await prefs.setBool(contactsAskedKey, true);
+    if (!await FlutterContacts.requestPermission(readonly: true)) return;
+    final raw = await FlutterContacts.getContacts(withProperties: true);
+    final numbers = {
+      for (final c in raw)
+        for (final p in c.phones) normalizePhone(p.number),
+    }.where((p) => p.isNotEmpty).toList();
+    await ref.read(friendsRepositoryProvider).syncContacts(numbers);
+    await prefs.setInt(contactsSyncedAtKey, DateTime.now().millisecondsSinceEpoch);
+  } catch (_) {
+    // Best effort: Add friends asks again and syncs when opened.
+  }
+}
+
 /// Re-sync contacts: match the address book against FaFo again. Returns false
 /// (and toasts why) when contacts are off.
 Future<bool> resyncContacts(WidgetRef ref) async {

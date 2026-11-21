@@ -70,8 +70,9 @@ class ProfileResponse(BaseModel):
     onboarding_complete: bool
     first_launch_tooltip_complete: bool = False
     is_creator: bool = False
-    # V3: "I'm free rn" (stays on until turned off) and Quick defaults.
+    # V3: "I'm free" (switches itself off at free_until) and Quick defaults.
     free_now: bool = False
+    free_until: Optional[datetime] = None
     default_countdown_minutes: int = 10
     side_quest_invites: bool = True
 
@@ -87,8 +88,8 @@ class QuickDefaultsRequest(BaseModel):
     @field_validator("default_countdown_minutes")
     @classmethod
     def valid_countdown(cls, v: int) -> int:
-        if v not in (5, 10, 15):
-            raise ValueError("Default countdown must be 5, 10, or 15 minutes")
+        if v not in (10, 15, 30):
+            raise ValueError("Default countdown must be 10, 15, or 30 minutes")
         return v
 
 
@@ -556,8 +557,8 @@ class NudgeCreateRequest(BaseModel):
     target_id: str
     title: str = Field(min_length=1, max_length=100)
     location: Optional[str] = Field(default=None, max_length=500)
-    # V3: the sender's "countdown after yes". The answer window is a fixed 10
-    # minutes. 20 is still accepted from pre-V3 clients.
+    # V3: the sender's "countdown after yes" (10, 15 or 30). The answer window
+    # is a fixed 10 minutes. 5 and 20 are still accepted from older clients.
     response_window_minutes: int
     # Set only when sharing a side quest: the quest's prompt and id. The quest's
     # difficulty is looked up server-side and stored as a tag.
@@ -567,8 +568,8 @@ class NudgeCreateRequest(BaseModel):
     @field_validator("response_window_minutes")
     @classmethod
     def valid_window(cls, v: int) -> int:
-        if v not in (5, 10, 15, 20):
-            raise ValueError("Countdown must be 5, 10, or 15 minutes")
+        if v not in (5, 10, 15, 20, 30):
+            raise ValueError("Countdown must be 10, 15, or 30 minutes")
         return v
 
 

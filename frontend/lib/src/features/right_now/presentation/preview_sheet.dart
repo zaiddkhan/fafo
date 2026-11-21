@@ -203,7 +203,7 @@ class _PreviewSheetState extends State<PreviewSheet> {
             const FafoEyebrow('Countdown after yes', fontSize: 10.5),
             FafoChipGrid(
               children: [
-                for (final m in const [5, 10, 15])
+                for (final m in const [10, 15, 30])
                   FafoChip(
                     selected: _countdown == m,
                     onTap: () => setState(() => _countdown = m),

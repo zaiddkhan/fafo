@@ -274,7 +274,7 @@ class _ComposeNudgeSheetState extends ConsumerState<ComposeNudgeSheet> {
               const SizedBox(height: 12),
               FafoChipGrid(
                 children: [
-                  for (final m in const [5, 10, 15])
+                  for (final m in const [10, 15, 30])
                     FafoChip(
                       selected: countdown == m,
                       onTap: () => setState(() => _countdown = m),

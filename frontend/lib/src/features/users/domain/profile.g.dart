@@ -50,6 +50,9 @@ _ProfileResponse _$ProfileResponseFromJson(Map<String, dynamic> json) =>
           json['first_launch_tooltip_complete'] as bool? ?? false,
       isCreator: json['is_creator'] as bool? ?? false,
       freeNow: json['free_now'] as bool? ?? false,
+      freeUntil: json['free_until'] == null
+          ? null
+          : DateTime.parse(json['free_until'] as String),
       defaultCountdownMinutes:
           (json['default_countdown_minutes'] as num?)?.toInt() ?? 10,
       sideQuestInvites: json['side_quest_invites'] as bool? ?? true,
@@ -67,6 +70,7 @@ Map<String, dynamic> _$ProfileResponseToJson(_ProfileResponse instance) =>
       'first_launch_tooltip_complete': instance.firstLaunchTooltipComplete,
       'is_creator': instance.isCreator,
       'free_now': instance.freeNow,
+      'free_until': instance.freeUntil?.toIso8601String(),
       'default_countdown_minutes': instance.defaultCountdownMinutes,
       'side_quest_invites': instance.sideQuestInvites,
     };

@@ -41,6 +41,24 @@ NOTIFICATION_CATALOG = [
      "title": "Called off: {title}", "body": "{name} pulled the plug. You’re free again.",
      "variables": ["name", "title"], "params": {}},
 
+    # Friends — real time. went_free goes to every friend when someone turns on
+    # "I'm free"; free_expired tells the user their status switched itself off.
+    {"type": "friends", "subtype": "went_free", "sound": "default",
+     "title": "{name} is free", "body": "Right now. Send a plan before it’s gone.",
+     "variables": ["name"], "params": {}},
+    {"type": "friends", "subtype": "free_expired", "sound": "default",
+     "title": "You’re off “free”", "body": "An hour’s up. Flip it back on if you’re still around.",
+     "variables": [], "params": {"minutes": 60}},
+    {"type": "friends", "subtype": "request_received", "sound": "default",
+     "title": "{name} wants to be friends", "body": "Accept and you can send each other plans.",
+     "variables": ["name"], "params": {}},
+    {"type": "friends", "subtype": "request_accepted", "sound": "default",
+     "title": "{name} accepted your request", "body": "You’re friends now. Send them a plan.",
+     "variables": ["name"], "params": {}},
+    {"type": "friends", "subtype": "added_by_code", "sound": "default",
+     "title": "{name} used your code", "body": "You’re friends now. Send them a plan.",
+     "variables": ["name"], "params": {}},
+
     # Social Pull — real time, never batched.
     {"type": "social_pull", "subtype": "nudge_received", "sound": "nudge",
      "body": "Plans are forming. Are you in or not?", "variables": ["sender_name"], "params": {}},

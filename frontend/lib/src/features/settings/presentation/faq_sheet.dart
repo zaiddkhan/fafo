@@ -13,8 +13,8 @@ const _faq = <(String, List<(String, String)>)>[
   ('Nudges', [
     ('What’s a nudge?', 'One plan, one clear answer. Write what you want to do, pick a friend or a group, and they get 10 minutes to say yes or no. No chat, no back and forth.'),
     ('What happens if nobody answers?', 'The nudge expires after 10 minutes. Nothing breaks, and you can send a new one straight away.'),
-    ('What happens after someone says yes?', 'A second countdown starts, the 5, 10 or 15 minutes you picked. That’s how long you both have to get there.'),
-    ('What does “I’m free” do?', 'Switch it on when you’re up for something. Your friends see a blue dot on your photo, and you show up first when they make a plan. It stays on until you turn it off.'),
+    ('What happens after someone says yes?', 'A second countdown starts, the 10, 15 or 30 minutes you picked. That’s how long you both have to get there.'),
+    ('What does “I’m free” do?', 'Switch it on when you’re up for something. Your friends see a blue dot on your photo, and you show up first when they make a plan. We let them know you’re free, and it switches itself off after an hour.'),
   ]),
   ('Side quests', [
     ('What are side quests?', 'Small 15-minute things to do with a friend, like a snack run or a phone-free lap. Pick one, tap Invite, and it goes out just like a nudge.'),

@@ -28,7 +28,7 @@ class _CreateNudgePageState extends ConsumerState<CreateNudgePage> {
 
   // Backend only accepts these response windows. Users pick from a dropdown so
   // the value is always valid — no free-typed, out-of-range numbers.
-  static const _allowedWindows = [5, 10, 15];
+  static const _allowedWindows = [10, 15, 30];
   int _startInMinutes = 15;
 
   @override

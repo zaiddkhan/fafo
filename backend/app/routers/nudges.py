@@ -12,7 +12,7 @@ from app.schemas import NudgeCreateRequest, NudgeFeedType, NudgeRespondRequest, 
 
 router = APIRouter(prefix="/nudges", tags=["nudges"])
 MAX_LIMIT = 100
-REMINDER_LIMITS = {5: 0, 10: 1, 15: 2, 20: 3}
+REMINDER_LIMITS = {5: 0, 10: 1, 15: 2, 20: 3, 30: 3}
 # V3: the receiver always has 10 minutes to answer (brief 4.2).
 ANSWER_WINDOW = timedelta(minutes=10)
 
@@ -277,7 +277,7 @@ def create_nudge(body: NudgeCreateRequest, background_tasks: BackgroundTasks, cu
         "sender_uid": uid,
         "title": body.title,
         "location": body.location,
-        # The sender's countdown after yes (5, 10 or 15).
+        # The sender's countdown after yes (10, 15 or 30).
         "response_window_minutes": body.response_window_minutes,
         "status": NudgeStatus.active.value,
         # expires_at mirrors whichever timer is running: answer_by while
