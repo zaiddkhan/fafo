@@ -88,6 +88,20 @@ jobs:
           flutter pub get
           cd ios && pod install --repo-update
 
+      # The vendored maplibre_ios native-assets hook (third_party/maplibre_ios/hook/build.dart)
+      # reads the MapLibre xcframework zip straight out of SwiftPM's artifact cache, which a
+      # fresh runner doesn't have. Seed it with the version pinned in Package.resolved.
+      - name: Seed MapLibre xcframework for the maplibre_ios build hook
+        run: |
+          V=$(grep -A6 '"maplibre-gl-native-distribution"' ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved \
+              | sed -n 's/.*"version" : "\([0-9.]*\)".*/\1/p')
+          test -n "$V" || { echo "::error::MapLibre version not found in Package.resolved"; exit 1; }
+          DIR="$HOME/Library/Caches/org.swift.swiftpm/artifacts"
+          mkdir -p "$DIR"
+          curl -fsSL -o "$DIR/https___github_com_maplibre_maplibre_native_releases_download_ios_v${V//./_}_MapLibre_dynamic_xcframework_zip" \
+            "https://github.com/maplibre/maplibre-native/releases/download/ios-v$V/MapLibre.dynamic.xcframework.zip"
+          echo "Seeded MapLibre $V"
+
       - name: Build signed IPA
         run: |
           flutter build ipa --release \
