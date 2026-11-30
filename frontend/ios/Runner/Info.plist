@@ -26,6 +26,22 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- Firebase Phone Auth reCAPTCHA fallback: the encoded GOOGLE_APP_ID from
+	     GoogleService-Info.plist must be a URL scheme or verifyPhoneNumber crashes. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>app-1-149624228243-ios-ea4f666dede593f548c066</string>
+			</array>
+		</dict>
+	</array>
+	<!-- Only standard HTTPS/TLS: skips the export-compliance prompt on every TestFlight build. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
