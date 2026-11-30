@@ -1,24 +1,13 @@
 {
   "applinks": {
-    "apps": [],
     "details": [
       {
-        "appIDs": [
-          "REPLACE_WITH_APPLE_TEAM_ID.com.getfafo.app"
-        ],
+        "appIDs": ["422P9ZJKGZ.com.getfafo.app"],
         "components": [
-          {
-            "/": "/",
-            "comment": "Open the site root in the Fafo app (home)."
-          },
-          {
-            "/": "/event/*",
-            "comment": "Open shared event links in the Fafo app."
-          },
-          {
-            "/": "/invite/*",
-            "comment": "Open friend invite links in the Fafo app."
-          }
+          { "/": "/", "comment": "Site root opens the Fafo app (home)." },
+          { "/": "/event/*", "comment": "Shared event links." },
+          { "/": "/invite/*", "comment": "Friend invite links." },
+          { "/": "/groups/*", "comment": "Group invite links." }
         ]
       }
     ]
