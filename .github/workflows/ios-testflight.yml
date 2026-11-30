@@ -27,7 +27,7 @@ jobs:
     env:
       KEYCHAIN: ${{ github.workspace }}/../ci-signing.keychain-db
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: maxim-lobanov/setup-xcode@v1
         with:
@@ -44,6 +44,7 @@ jobs:
           FRONTEND_ENV_FILE: ${{ secrets.FRONTEND_ENV_FILE }}
         run: |
           test -n "$FRONTEND_ENV_FILE" || { echo "::error::FRONTEND_ENV_FILE secret missing"; exit 1; }
+          mkdir -p assets/env
           printf '%s\n' "$FRONTEND_ENV_FILE" > assets/env/.env
 
       - name: Install signing certificate and profiles
