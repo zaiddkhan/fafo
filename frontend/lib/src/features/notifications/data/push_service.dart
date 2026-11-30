@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -98,12 +99,11 @@ class PushService {
       // Timezone needs no permission, so sync it regardless of the push grant.
       await _syncTimezone();
 
-      final token = await messaging.getToken();
-      if (token != null) {
-        await _registerToken(token);
-      }
-      // Tokens rotate; keep the backend registry current.
+      // Tokens rotate; keep the backend registry current. Subscribed before the
+      // first fetch so an iOS token that arrives late (see _fetchToken) still lands.
       messaging.onTokenRefresh.listen(_registerToken);
+      // Not awaited: on iOS this can wait for APNs, and tap routing below must not.
+      unawaited(_fetchToken(messaging).then((t) => t == null ? null : _registerToken(t)));
 
       // Foreground messages: Android won't display these automatically, so we
       // render them ourselves; iOS is covered by the presentation options above.
@@ -209,6 +209,31 @@ class PushService {
       routeFromNotificationData(_ref.read(appRouterProvider), data);
     } catch (e) {
       _ref.read(loggerProvider).w('Notification routing failed: $e');
+    }
+  }
+
+  /// On iOS, getToken() throws `apns-token-not-set` until Apple hands the app its
+  /// APNs device token, which often lags a fresh install by a few seconds. Wait
+  /// for it briefly; if it still hasn't come, onTokenRefresh delivers the FCM
+  /// token once it does. Never throws, so the rest of init always runs.
+  Future<String?> _fetchToken(FirebaseMessaging messaging) async {
+    final logger = _ref.read(loggerProvider);
+    try {
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        String? apns;
+        for (var i = 0; i < 10 && apns == null; i++) {
+          apns = await messaging.getAPNSToken();
+          if (apns == null) await Future<void>.delayed(const Duration(seconds: 1));
+        }
+        if (apns == null) {
+          logger.w('APNs token not available yet; waiting for onTokenRefresh');
+          return null;
+        }
+      }
+      return await messaging.getToken();
+    } catch (e) {
+      logger.w('FCM token fetch failed: $e');
+      return null;
     }
   }
 
