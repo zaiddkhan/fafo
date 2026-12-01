@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:lottie/lottie.dart';
 import 'package:maplibre/maplibre.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:fafu/src/core/utils/share_origin.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:fafu/src/core/config/app_config.dart';
@@ -318,7 +319,7 @@ class _EventDetailPageState extends ConsumerState<EventDetailPage>
 
     try {
       await SharePlus.instance.share(
-        ShareParams(text: text, subject: 'FaFo event'),
+        ShareParams(text: text, subject: 'FaFo event', sharePositionOrigin: shareOrigin(context)),
       );
     } catch (_) {
       if (!mounted) return;

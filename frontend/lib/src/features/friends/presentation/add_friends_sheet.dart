@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:fafu/src/core/utils/share_origin.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -157,7 +158,9 @@ class _AddFriendsSheetState extends ConsumerState<AddFriendsSheet> {
     final first = c.name.split(' ').first;
     final body = Uri.encodeComponent('Hey $first, I’m on FaFo. Send me a plan and I’ll send you one. $link');
     final phone = c.phones.first.replaceAll(RegExp(r'[^0-9+]'), '');
-    for (final uri in [Uri.parse('sms:$phone?body=$body'), Uri.parse('smsto:$phone?body=$body')]) {
+    // iOS Messages only prefills the text from the `&body=` form.
+    final ios = defaultTargetPlatform == TargetPlatform.iOS;
+    for (final uri in [Uri.parse(ios ? 'sms:$phone&body=$body' : 'sms:$phone?body=$body'), Uri.parse('smsto:$phone?body=$body')]) {
       try {
         if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
       } catch (_) {}
@@ -168,7 +171,7 @@ class _AddFriendsSheetState extends ConsumerState<AddFriendsSheet> {
   Future<void> _share(ReferralCode? code) async {
     if (code == null) return;
     await SharePlus.instance.share(
-      ShareParams(text: 'I’m on FaFo. Send me a plan and I’ll send you one. ${code.shareUrl}'),
+      ShareParams(text: 'I’m on FaFo. Send me a plan and I’ll send you one. ${code.shareUrl}', sharePositionOrigin: shareOrigin(context)),
     );
   }
 

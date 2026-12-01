@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:fafu/src/core/utils/share_origin.dart';
 
 import 'package:fafu/src/core/network/api_exception.dart';
 import 'package:fafu/src/core/theme/app_chrome.dart';
@@ -43,6 +44,7 @@ class _CodeSheetState extends ConsumerState<CodeSheet> {
     await SharePlus.instance.share(
       ShareParams(
         text: 'Add me on FaFo. My code: ${code.code}\n${code.shareUrl}',
+        sharePositionOrigin: shareOrigin(context),
       ),
     );
   }

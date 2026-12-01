@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
@@ -151,6 +152,8 @@ class _ContactsSyncPageState extends ConsumerState<ContactsSyncPage> {
     final recipient = (phone ?? '').replaceAll(RegExp(r'[^0-9+]'), '');
     final body = Uri.encodeComponent(message);
     final candidates = <Uri>[
+      // iOS Messages only prefills the text from the `&body=` form.
+      if (defaultTargetPlatform == TargetPlatform.iOS) Uri.parse('sms:$recipient&body=$body'),
       Uri.parse(
         recipient.isEmpty ? 'sms:?body=$body' : 'sms:$recipient?body=$body',
       ),

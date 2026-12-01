@@ -32,6 +32,7 @@ import 'package:fafu/src/features/friends/presentation/add_friends_sheet.dart';
 import 'package:fafu/src/features/home/presentation/app_header.dart';
 import 'package:fafu/src/features/home/presentation/main_shell.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:fafu/src/core/utils/share_origin.dart';
 import 'package:fafu/src/features/users/data/users_repository.dart';
 import 'package:fafu/src/shared/widgets/fafo/fafo_ui.dart';
 import 'package:fafu/src/shared/widgets/location_search_sheet.dart';
@@ -103,8 +104,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     try {
       link = (await ref.read(friendsRepositoryProvider).getReferralCode()).shareUrl;
     } catch (_) {}
+    if (!mounted) return;
     await SharePlus.instance.share(
-      ShareParams(text: 'I’m on FaFo. Send me a plan and I’ll send you one. $link'),
+      ShareParams(text: 'I’m on FaFo. Send me a plan and I’ll send you one. $link', sharePositionOrigin: shareOrigin(context)),
     );
   }
 
