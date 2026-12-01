@@ -98,6 +98,9 @@ flutter_launcher_icons:
 dependency_overrides:
   maplibre_ios:
     path: third_party/maplibre_ios
+  # Patched for UIScene launch crash; see third_party/flutter_contacts/FAFO_PATCH.md.
+  flutter_contacts:
+    path: third_party/flutter_contacts
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
