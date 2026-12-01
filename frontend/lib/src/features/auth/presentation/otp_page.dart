@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:fafu/src/core/network/api_exception.dart';
 import 'package:fafu/src/core/network/auth_token_provider.dart';
 import 'package:fafu/src/core/network/session_expired_provider.dart';
 import 'package:fafu/src/core/router/app_router.dart';
@@ -82,15 +83,27 @@ class _OtpPageState extends ConsumerState<OtpPage> {
         _verificationId = result.verificationId;
         _resendToken = result.resendToken;
         _waitingForCode = false;
+        _codeError = null;
       });
       _focusNodes.first.requestFocus();
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _waitingForCode = false;
-      });
-      FafoToasts.show(friendlyAuthError(e), kind: FafoToastKind.error);
+      _onSendFailed(e);
     }
+  }
+
+  /// The code was never sent (Firebase rejected the request or the device check
+  /// failed). Keep the reason on screen, not in a toast that vanishes while the
+  /// page still reads "Sent to…", and let the user resend straight away.
+  void _onSendFailed(Object e) {
+    _timer?.cancel();
+    final code = e is ApiException ? e.code : null;
+    setState(() {
+      _waitingForCode = false;
+      _resendSeconds = 0;
+      _codeError = "Couldn't send the code. ${friendlyAuthError(e)}"
+          '${code != null && !friendlyAuthError(e).contains(code) ? ' ($code)' : ''}';
+    });
   }
 
   void _clearOtpFields() {
@@ -173,24 +186,19 @@ class _OtpPageState extends ConsumerState<OtpPage> {
         _verificationId = result.verificationId;
         _resendToken = result.resendToken;
         _waitingForCode = false;
+        _codeError = null;
       });
       _startTimer();
       ScaffoldMessenger.of(context).toast('Code sent.');
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _waitingForCode = false;
-        });
-        FafoToasts.show(friendlyAuthError(e), kind: FafoToastKind.error);
-      }
+      if (mounted) _onSendFailed(e);
     }
   }
 
   Future<void> _verify() async {
-    if (!_isComplete ||
-        _verifying ||
-        _waitingForCode ||
-        _verificationId.isEmpty) {
+    if (!_isComplete || _verifying || _waitingForCode) return;
+    if (_verificationId.isEmpty) {
+      setState(() => _codeError ??= "The code wasn't sent. Tap Resend code.");
       return;
     }
     setState(() {
@@ -271,6 +279,8 @@ class _OtpPageState extends ConsumerState<OtpPage> {
       step: 2,
       subtitle: _waitingForCode
           ? 'Sending it to ${_pretty(widget.phoneNumber)}…'
+          : _verificationId.isEmpty
+          ? 'No code sent to ${_pretty(widget.phoneNumber)} yet.'
           : 'Sent to ${_pretty(widget.phoneNumber)}.',
       footer: FafoPill(
         label: _waitingForCode
