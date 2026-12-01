@@ -83,10 +83,21 @@ jobs:
           ruby ios/scripts/ci_manual_signing.rb "$APPLE_TEAM_ID"
           plutil -replace teamID -string "$APPLE_TEAM_ID" ios/ExportOptions.plist
 
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/CocoaPods
+            frontend/ios/Pods
+          key: pods-v1-${{ hashFiles('frontend/ios/Podfile', 'frontend/ios/Podfile.lock', 'frontend/pubspec.lock') }}
+          restore-keys: pods-v1-
+
       - name: Resolve dependencies
         run: |
           flutter pub get
-          cd ios && pod install --repo-update
+          # Podfile.lock is committed, so a plain install is enough; only refresh
+          # the spec repo if it can't resolve.
+          cd ios && (pod install || pod install --repo-update)
 
       # The vendored maplibre_ios native-assets hook (third_party/maplibre_ios/hook/build.dart)
       # reads the MapLibre xcframework zip straight out of SwiftPM's artifact cache, which a

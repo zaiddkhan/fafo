@@ -1,0 +1,7 @@
+# Keep gitleaks' default rules; only exempt files that are known false positives.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "CocoaPods SPEC CHECKSUMS are SHA-1s of public podspecs, not secrets (pods named *Auth* trip generic-api-key)"
+paths = ['''(^|/)Podfile\.lock$''']
