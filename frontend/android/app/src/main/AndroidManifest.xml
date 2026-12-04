@@ -41,12 +41,12 @@
                 <data android:scheme="https" />
                 <data android:host="getfafo.app" />
                 <data android:host="www.getfafo.app" />
-                <!-- Exact site root opens the app to home; the rest of the
-                     marketing site (/blog, /privacy, …) stays in the browser. -->
-                <data android:path="/" />
-                <!-- Shareable content deep links. -->
+                <!-- Only shareable content deep links open the app. The site root
+                     and the rest of the marketing site stay in the browser, so
+                     users with the app installed can still see the landing page. -->
                 <data android:pathPrefix="/event" />
                 <data android:pathPrefix="/invite" />
+                <data android:pathPrefix="/groups" />
             </intent-filter>
         </activity>
         <!-- Background/tray FCM notifications use this channel (matches the one

@@ -4,7 +4,6 @@
       {
         "appIDs": ["422P9ZJKGZ.com.getfafo.app"],
         "components": [
-          { "/": "/", "comment": "Site root opens the Fafo app (home)." },
           { "/": "/event/*", "comment": "Shared event links." },
           { "/": "/invite/*", "comment": "Friend invite links." },
           { "/": "/groups/*", "comment": "Group invite links." }
